@@ -1,6 +1,7 @@
 package br.edu.ifpr.bsi.sistemaeventos.controllers;
 
-import br.edu.ifpr.bsi.sistemaeventos.model.inscricao.Inscricao;
+import br.edu.ifpr.bsi.sistemaeventos.model.inscricao.InscricaoRequestDTO;
+import br.edu.ifpr.bsi.sistemaeventos.model.inscricao.InscricaoResponseDTO;
 import br.edu.ifpr.bsi.sistemaeventos.services.InscricaoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -17,57 +18,48 @@ public class InscricaoController {
     private InscricaoService inscricaoService;
 
     @GetMapping
-    public List<Inscricao> listar() {
-        return inscricaoService.listar();
+    public ResponseEntity<List<InscricaoResponseDTO>> listar() {
+        return ResponseEntity.ok(inscricaoService.listar());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Inscricao> buscarPorId(@PathVariable Long id) {
-        return inscricaoService.buscarPorId(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<InscricaoResponseDTO> buscarPorId(@PathVariable Long id) {
+        return ResponseEntity.ok(inscricaoService.buscarPorId(id));
     }
 
     @PostMapping
-    public ResponseEntity<?> criar(@RequestBody Inscricao inscricao) {
-        try {
-            Inscricao salva = inscricaoService.criar(inscricao);
-            return ResponseEntity.status(HttpStatus.CREATED).body(salva);
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+    public ResponseEntity<InscricaoResponseDTO> criar(@RequestBody InscricaoRequestDTO inscricaoRequestDTO) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(inscricaoService.criar(inscricaoRequestDTO));
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<Inscricao> atualizarStatus(@PathVariable Long id, @RequestParam String status) {
-        Inscricao atualizada = inscricaoService.atualizarStatus(id, status);
-        return atualizada != null ? ResponseEntity.ok(atualizada) : ResponseEntity.notFound().build();
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<InscricaoResponseDTO> atualizarStatus(@PathVariable Long id, @RequestParam String status) {
+        return ResponseEntity.ok(inscricaoService.atualizarStatus(id, status));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletar(@PathVariable Long id) {
-        boolean deletado = inscricaoService.deletar(id);
-        return deletado ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+        inscricaoService.deletar(id);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/evento/{eventoId}")
-    public List<Inscricao> buscarPorEvento(@PathVariable Long eventoId) {
-        return inscricaoService.buscarPorEvento(eventoId);
+    public ResponseEntity<List<InscricaoResponseDTO>> buscarPorEvento(@PathVariable Long eventoId) {
+        return ResponseEntity.ok(inscricaoService.buscarPorEvento(eventoId));
     }
 
     @GetMapping("/participante/{participanteId}")
-    public List<Inscricao> buscarPorParticipante(@PathVariable Long participanteId) {
-        return inscricaoService.buscarPorParticipante(participanteId);
+    public ResponseEntity<List<InscricaoResponseDTO>> buscarPorParticipante(@PathVariable Long participanteId) {
+        return ResponseEntity.ok(inscricaoService.buscarPorParticipante(participanteId));
     }
 
     @GetMapping("/status/{status}")
-    public List<Inscricao> buscarPorStatus(@PathVariable String status) {
-        return inscricaoService.buscarPorStatus(status);
+    public ResponseEntity<List<InscricaoResponseDTO>> buscarPorStatus(@PathVariable String status) {
+        return ResponseEntity.ok(inscricaoService.buscarPorStatus(status));
     }
 
     @GetMapping("/verificar")
     public ResponseEntity<Boolean> verificarInscricao(@RequestParam Long eventoId, @RequestParam Long participanteId) {
-        boolean inscrito = inscricaoService.isParticipanteInscrito(eventoId, participanteId);
-        return ResponseEntity.ok(inscrito);
+        return ResponseEntity.ok(inscricaoService.isParticipanteInscrito(eventoId, participanteId));
     }
 }

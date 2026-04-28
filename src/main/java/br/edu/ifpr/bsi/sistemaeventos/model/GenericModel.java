@@ -1,8 +1,15 @@
 package br.edu.ifpr.bsi.sistemaeventos.model;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.MappedSuperclass;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
@@ -15,28 +22,11 @@ public class GenericModel implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "data_criacao", updatable = false)
+    @CreationTimestamp
+    @Column(name = "data_criacao", updatable = false, nullable = false)
     private LocalDateTime dataCriacao;
 
+    @UpdateTimestamp
     @Column(name = "data_atualizacao")
     private LocalDateTime dataAtualizacao;
-
-    @PrePersist
-    protected void onCreate() {
-        LocalDateTime now = LocalDateTime.now();
-
-        dataCriacao = now;
-        dataAtualizacao = now;
-
-        if (this instanceof br.edu.ifpr.bsi.sistemaeventos.model.inscricao.Inscricao inscricao) {
-            if (inscricao.getDataInscricao() == null) {
-                inscricao.setDataInscricao(now);
-            }
-        }
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        dataAtualizacao = LocalDateTime.now();
-    }
 }

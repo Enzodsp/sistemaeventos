@@ -19,7 +19,7 @@ public interface ParticipanteRepository extends JpaRepository<Participante, Long
     @Query("SELECT p FROM Participante p WHERE p.nome LIKE %:nome%")
     List<Participante> getAllByNomeLike(@Param("nome") String nome);
 
-    //Participantes que já se inscreveram em determinado evento (usando JPQL)
+    //Participantes que já se inscreveram em determinado evento
     @Query("SELECT DISTINCT p FROM Participante p JOIN p.inscricoes i WHERE i.evento.id = :eventoId")
     List<Participante> findParticipantesPorEvento(@Param("eventoId") Long eventoId);
 }

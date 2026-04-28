@@ -1,11 +1,15 @@
 package br.edu.ifpr.bsi.sistemaeventos.services;
 
+import br.edu.ifpr.bsi.sistemaeventos.exceptions.NotFoundException;
+import br.edu.ifpr.bsi.sistemaeventos.mappers.ParticipanteMapper;
 import br.edu.ifpr.bsi.sistemaeventos.model.participante.Participante;
+import br.edu.ifpr.bsi.sistemaeventos.model.participante.ParticipanteRequestDTO;
+import br.edu.ifpr.bsi.sistemaeventos.model.participante.ParticipanteResponseDTO;
 import br.edu.ifpr.bsi.sistemaeventos.repositories.ParticipanteRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class ParticipanteService {
@@ -13,52 +17,59 @@ public class ParticipanteService {
     @Autowired
     private ParticipanteRepository participanteRepository;
 
-    public List<Participante> listar() {
-        return participanteRepository.findAll();
+    @Autowired
+    private ParticipanteMapper participanteMapper;
+
+    public List<ParticipanteResponseDTO> listar() {
+        return participanteMapper.entityListToResponseDTOList(participanteRepository.findAll());
     }
 
-    public Optional<Participante> buscarPorId(Long id) {
-        return participanteRepository.findById(id);
+    public Participante buscarEntidadePorId(Long id) {
+        return participanteRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Participante não encontrado para o id " + id));
     }
 
-    public Participante criar(Participante participante) {
-        return participanteRepository.save(participante);
+    public ParticipanteResponseDTO buscarPorId(Long id) {
+        return participanteMapper.entityToResponseDTO(buscarEntidadePorId(id));
     }
 
-    public Participante atualizar(Long id, Participante participanteAtualizado) {
-        if (participanteRepository.existsById(id)) {
-            participanteAtualizado.setId(id);
-            return participanteRepository.save(participanteAtualizado);
-        }
-        return null;
+    public ParticipanteResponseDTO criar(ParticipanteRequestDTO participanteRequestDTO) {
+        Participante participante = participanteMapper.requestDTOToEntity(participanteRequestDTO);
+        return participanteMapper.entityToResponseDTO(participanteRepository.save(participante));
     }
 
-    public boolean deletar(Long id) {
-        if (participanteRepository.existsById(id)) {
-            participanteRepository.deleteById(id);
-            return true;
-        }
-        return false;
+    public ParticipanteResponseDTO atualizar(Long id, ParticipanteRequestDTO participanteRequestDTO) {
+        Participante participanteExistente = buscarEntidadePorId(id);
+        Participante participanteAtualizado = participanteMapper.requestDTOToEntity(participanteRequestDTO);
+        participanteExistente.setNome(participanteAtualizado.getNome());
+        participanteExistente.setCpf(participanteAtualizado.getCpf());
+        participanteExistente.setEmail(participanteAtualizado.getEmail());
+        participanteExistente.setTelefone(participanteAtualizado.getTelefone());
+        return participanteMapper.entityToResponseDTO(participanteRepository.save(participanteExistente));
     }
 
-    //Métodos de busca adicionais
-    public List<Participante> buscarPorNome(String nome) {
-        return participanteRepository.findByNome(nome);
+    public void deletar(Long id) {
+        buscarEntidadePorId(id);
+        participanteRepository.deleteById(id);
     }
 
-    public List<Participante> buscarPorCpf(String cpf) {
-        return participanteRepository.findByCpf(cpf);
+    public List<ParticipanteResponseDTO> buscarPorNome(String nome) {
+        return participanteMapper.entityListToResponseDTOList(participanteRepository.findByNome(nome));
     }
 
-    public List<Participante> buscarPorEmail(String email) {
-        return participanteRepository.findByEmail(email);
+    public List<ParticipanteResponseDTO> buscarPorCpf(String cpf) {
+        return participanteMapper.entityListToResponseDTOList(participanteRepository.findByCpf(cpf));
     }
 
-    public List<Participante> buscarPorNomeContendo(String nome) {
-        return participanteRepository.getAllByNomeLike(nome);
+    public List<ParticipanteResponseDTO> buscarPorEmail(String email) {
+        return participanteMapper.entityListToResponseDTOList(participanteRepository.findByEmail(email));
     }
 
-    public List<Participante> buscarParticipantesPorEvento(Long eventoId) {
-        return participanteRepository.findParticipantesPorEvento(eventoId);
+    public List<ParticipanteResponseDTO> buscarPorNomeContendo(String nome) {
+        return participanteMapper.entityListToResponseDTOList(participanteRepository.getAllByNomeLike(nome));
+    }
+
+    public List<ParticipanteResponseDTO> buscarParticipantesPorEvento(Long eventoId) {
+        return participanteMapper.entityListToResponseDTOList(participanteRepository.findParticipantesPorEvento(eventoId));
     }
 }

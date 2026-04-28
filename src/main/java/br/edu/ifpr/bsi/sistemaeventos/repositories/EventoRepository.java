@@ -5,31 +5,44 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
 public interface EventoRepository extends JpaRepository<Evento, Long> {
 
-    //Buscar por nome exato
     List<Evento> findByNome(String nome);
 
-    //Buscar por categoria
     List<Evento> findByCategoriaId(Long categoriaId);
 
-    //Buscar por local
     List<Evento> findByLocalId(Long localId);
 
-    //Buscar eventos após uma data
+    List<Evento> findByOrganizadorId(Long organizadorId);
+
     List<Evento> findByDataHoraAfter(LocalDateTime data);
 
-    //eventos cujo nome contenha determinada string
-    @Query("SELECT e FROM Evento e WHERE e.nome LIKE %:nome%")
+    @Query("SELECT e FROM Evento e WHERE LOWER(e.nome) LIKE LOWER(CONCAT('%', :nome, '%'))")
     List<Evento> buscarPorNomeLike(@Param("nome") String nome);
 
-    //eventos com capacidade maior que X, limitando resultados
-    @Query(nativeQuery = true,
-            value = "SELECT * FROM tb_evento WHERE capacidade >= :capacidade LIMIT :limit")
+    @Query(value = "SELECT * FROM tb_evento WHERE capacidade >= :capacidade LIMIT :limit", nativeQuery = true)
     List<Evento> findByCapacidadeMin(@Param("capacidade") Integer capacidade,
                                      @Param("limit") int limit);
+
+    @Query("""
+            SELECT e FROM Evento e
+            WHERE (:nome IS NULL OR LOWER(e.nome) LIKE LOWER(CONCAT('%', :nome, '%')))
+              AND (:categoriaId IS NULL OR e.categoria.id = :categoriaId)
+              AND (:localId IS NULL OR e.local.id = :localId)
+              AND (:organizadorId IS NULL OR e.organizador.id = :organizadorId)
+              AND (:dataMin IS NULL OR e.dataHora >= :dataMin)
+              AND (:capacidadeMin IS NULL OR e.capacidade >= :capacidadeMin)
+            ORDER BY e.dataHora ASC
+            """)
+    List<Evento> buscarComFiltros(@Param("nome") String nome,
+                                  @Param("categoriaId") Long categoriaId,
+                                  @Param("localId") Long localId,
+                                  @Param("organizadorId") Long organizadorId,
+                                  @Param("dataMin") LocalDateTime dataMin,
+                                  @Param("capacidadeMin") Integer capacidadeMin);
 }
