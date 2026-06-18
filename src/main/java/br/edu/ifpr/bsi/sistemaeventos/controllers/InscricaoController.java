@@ -2,13 +2,16 @@ package br.edu.ifpr.bsi.sistemaeventos.controllers;
 
 import br.edu.ifpr.bsi.sistemaeventos.model.inscricao.InscricaoRequestDTO;
 import br.edu.ifpr.bsi.sistemaeventos.model.inscricao.InscricaoResponseDTO;
+import br.edu.ifpr.bsi.sistemaeventos.model.inscricao.StatusInscricao;
 import br.edu.ifpr.bsi.sistemaeventos.services.InscricaoService;
+
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/inscricoes")
@@ -18,8 +21,8 @@ public class InscricaoController {
     private InscricaoService inscricaoService;
 
     @GetMapping
-    public ResponseEntity<List<InscricaoResponseDTO>> listar() {
-        return ResponseEntity.ok(inscricaoService.listar());
+    public ResponseEntity<Page<InscricaoResponseDTO>> listar(Pageable pageable) {
+        return ResponseEntity.ok(inscricaoService.listar(pageable));
     }
 
     @GetMapping("/{id}")
@@ -28,12 +31,16 @@ public class InscricaoController {
     }
 
     @PostMapping
-    public ResponseEntity<InscricaoResponseDTO> criar(@RequestBody InscricaoRequestDTO inscricaoRequestDTO) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(inscricaoService.criar(inscricaoRequestDTO));
+    public ResponseEntity<InscricaoResponseDTO> criar(
+            @Valid @RequestBody InscricaoRequestDTO inscricaoRequestDTO) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(inscricaoService.criar(inscricaoRequestDTO));
     }
 
     @PatchMapping("/{id}/status")
-    public ResponseEntity<InscricaoResponseDTO> atualizarStatus(@PathVariable Long id, @RequestParam String status) {
+    public ResponseEntity<InscricaoResponseDTO> atualizarStatus(
+            @PathVariable Long id,
+            @RequestParam StatusInscricao status) {
         return ResponseEntity.ok(inscricaoService.atualizarStatus(id, status));
     }
 
@@ -44,22 +51,30 @@ public class InscricaoController {
     }
 
     @GetMapping("/evento/{eventoId}")
-    public ResponseEntity<List<InscricaoResponseDTO>> buscarPorEvento(@PathVariable Long eventoId) {
-        return ResponseEntity.ok(inscricaoService.buscarPorEvento(eventoId));
+    public ResponseEntity<Page<InscricaoResponseDTO>> buscarPorEvento(
+            @PathVariable Long eventoId,
+            Pageable pageable) {
+        return ResponseEntity.ok(inscricaoService.buscarPorEvento(eventoId, pageable));
     }
 
     @GetMapping("/participante/{participanteId}")
-    public ResponseEntity<List<InscricaoResponseDTO>> buscarPorParticipante(@PathVariable Long participanteId) {
-        return ResponseEntity.ok(inscricaoService.buscarPorParticipante(participanteId));
+    public ResponseEntity<Page<InscricaoResponseDTO>> buscarPorParticipante(
+            @PathVariable Long participanteId,
+            Pageable pageable) {
+        return ResponseEntity.ok(inscricaoService.buscarPorParticipante(participanteId, pageable));
     }
 
     @GetMapping("/status/{status}")
-    public ResponseEntity<List<InscricaoResponseDTO>> buscarPorStatus(@PathVariable String status) {
-        return ResponseEntity.ok(inscricaoService.buscarPorStatus(status));
+    public ResponseEntity<Page<InscricaoResponseDTO>> buscarPorStatus(
+            @PathVariable StatusInscricao status,
+            Pageable pageable) {
+        return ResponseEntity.ok(inscricaoService.buscarPorStatus(status, pageable));
     }
 
     @GetMapping("/verificar")
-    public ResponseEntity<Boolean> verificarInscricao(@RequestParam Long eventoId, @RequestParam Long participanteId) {
+    public ResponseEntity<Boolean> verificarInscricao(
+            @RequestParam Long eventoId,
+            @RequestParam Long participanteId) {
         return ResponseEntity.ok(inscricaoService.isParticipanteInscrito(eventoId, participanteId));
     }
 }

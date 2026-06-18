@@ -1,0 +1,70 @@
+# ============================================================
+# SISTEMA DE GERENCIAMENTO DE EVENTOS — Configuração de Exemplo
+# ============================================================
+# INSTRUÇÃO: Copie este arquivo para application.properties,
+# preencha os valores e NUNCA versione o arquivo real com credenciais.
+# O application.properties deve estar listado no .gitignore.
+# ============================================================
+
+spring.application.name=sistemaeventos
+server.port=8080
+
+# ============================================================
+# Banco de Dados (PostgreSQL)
+# Ao usar Supabase com PgBouncer, inclua ?prepareThreshold=0 na URL.
+# Exemplo Supabase: jdbc:postgresql://aws-0-sa-east-1.pooler.supabase.com:6543/postgres?prepareThreshold=0
+# Exemplo local:    jdbc:postgresql://localhost:5432/sistemaeventos
+# ============================================================
+DB_URL=jdbc:postgresql://SEU_HOST:5432/SEU_DATABASE?prepareThreshold=0
+DB_USERNAME=SEU_USUARIO
+DB_PASSWORD=SUA_SENHA
+
+spring.datasource.url=${DB_URL}
+spring.datasource.username=${DB_USERNAME}
+spring.datasource.password=${DB_PASSWORD}
+spring.datasource.driver-class-name=org.postgresql.Driver
+
+# ============================================================
+# JPA / Hibernate
+# Valores possíveis: create | create-drop | update | validate | none
+# Use 'update' em desenvolvimento, 'validate' em produção.
+# ============================================================
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
+
+# ============================================================
+# Cloudinary
+# Formato: cloudinary://API_KEY:API_SECRET@CLOUD_NAME
+# Obtenha no painel: https://console.cloudinary.com
+# ============================================================
+CLOUDINARY_URL=cloudinary://API_KEY:API_SECRET@CLOUD_NAME
+cloudinary.url=${CLOUDINARY_URL}
+
+# ============================================================
+# JWT
+# jwt.secret DEVE ser uma string Base64 com pelo menos 256 bits (32 bytes).
+# Gere uma chave segura com o comando:
+#   openssl rand -base64 64
+# jwt.expiration: tempo de vida do Access Token em milissegundos (padrão: 15 min)
+# jwt.refresh-expiration: tempo de vida do Refresh Token em ms (padrão: 7 dias)
+# ============================================================
+JWT_SECRET=COLOQUE_AQUI_SUA_CHAVE_BASE64_DE_64_CARACTERES_OU_MAIS
+JWT_EXPIRATION=900000
+JWT_REFRESH_EXPIRATION=604800000
+
+jwt.secret=${JWT_SECRET}
+jwt.expiration=${JWT_EXPIRATION}
+jwt.refresh-expiration=${JWT_REFRESH_EXPIRATION}
+
+# ============================================================
+# Aplicação
+# FRONTEND_URL: URL de origem do front-end (CORS).
+# COOKIE_SECURE: true em produção (HTTPS), false em desenvolvimento (HTTP).
+# ============================================================
+FRONTEND_URL=http://localhost:5173
+COOKIE_SECURE=false
+
+app.frontend-url=${FRONTEND_URL}
+app.cookie-secure=${COOKIE_SECURE}

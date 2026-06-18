@@ -4,7 +4,6 @@ import br.edu.ifpr.bsi.sistemaeventos.model.categoria.Categoria;
 import br.edu.ifpr.bsi.sistemaeventos.model.endereco.Endereco;
 import br.edu.ifpr.bsi.sistemaeventos.model.evento.Evento;
 import br.edu.ifpr.bsi.sistemaeventos.model.local.Local;
-import br.edu.ifpr.bsi.sistemaeventos.model.participante.Participante;
 import br.edu.ifpr.bsi.sistemaeventos.model.usuario.Usuario;
 
 import java.time.LocalDateTime;
@@ -61,12 +60,4 @@ public final class TestDataFactory {
         return evento;
     }
 
-    public static Participante participante(String nome, String cpf, String email) {
-        Participante participante = new Participante();
-        participante.setNome(nome);
-        participante.setCpf(cpf);
-        participante.setEmail(email);
-        participante.setTelefone("41999999999");
-        return participante;
-    }
 }

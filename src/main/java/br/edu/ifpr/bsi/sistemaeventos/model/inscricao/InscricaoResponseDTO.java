@@ -2,6 +2,9 @@ package br.edu.ifpr.bsi.sistemaeventos.model.inscricao;
 
 import java.time.LocalDateTime;
 
+/**
+ * DTO de resposta completa de uma inscrição.
+ */
 public record InscricaoResponseDTO(
         Long id,
         Long eventoId,
@@ -10,7 +13,7 @@ public record InscricaoResponseDTO(
         String participanteNome,
         String participanteEmail,
         LocalDateTime dataInscricao,
-        String status,
+        StatusInscricao status,
         LocalDateTime dataCriacao,
         LocalDateTime dataAtualizacao
 ) {

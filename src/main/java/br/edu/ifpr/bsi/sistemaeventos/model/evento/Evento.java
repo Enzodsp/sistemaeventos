@@ -6,14 +6,7 @@ import br.edu.ifpr.bsi.sistemaeventos.model.inscricao.Inscricao;
 import br.edu.ifpr.bsi.sistemaeventos.model.local.Local;
 import br.edu.ifpr.bsi.sistemaeventos.model.usuario.Usuario;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -26,6 +19,7 @@ import java.util.List;
 @Entity
 @Table(name = "tb_evento")
 public class Evento extends GenericModel {
+
     @Column(nullable = false)
     private String nome;
 
@@ -36,19 +30,42 @@ public class Evento extends GenericModel {
 
     private Integer capacidade;
 
-    @ManyToOne
+    /**
+     * URL do banner do evento armazenada no Cloudinary.
+     * Definida via endpoint separado (upload de imagem). Nula até o primeiro upload.
+     */
+    @Column(name = "banner_url")
+    private String bannerUrl;
+
+    /**
+     * Status do ciclo de vida do evento.
+     * Padrão: RASCUNHO (não visível para participantes até ser publicado como ATIVO).
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private StatusEvento status = StatusEvento.RASCUNHO;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "categoria_id")
     private Categoria categoria;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "local_id")
     private Local local;
 
-    @ManyToOne(optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "organizador_id", nullable = false)
     private Usuario organizador;
 
     @JsonIgnore
     @OneToMany(mappedBy = "evento", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Inscricao> inscricoes = new ArrayList<>();
+
+    /**
+     * Favoritos deste evento.
+     * Gerenciado via EventoFavorito — não exposto diretamente na resposta.
+     */
+    @JsonIgnore
+    @OneToMany(mappedBy = "evento", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<EventoFavorito> eventosFavoritos = new ArrayList<>();
 }

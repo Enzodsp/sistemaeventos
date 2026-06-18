@@ -7,12 +7,17 @@ import br.edu.ifpr.bsi.sistemaeventos.model.evento.Evento;
 import br.edu.ifpr.bsi.sistemaeventos.model.inscricao.Inscricao;
 import br.edu.ifpr.bsi.sistemaeventos.model.inscricao.InscricaoRequestDTO;
 import br.edu.ifpr.bsi.sistemaeventos.model.inscricao.InscricaoResponseDTO;
-import br.edu.ifpr.bsi.sistemaeventos.model.participante.Participante;
+import br.edu.ifpr.bsi.sistemaeventos.model.inscricao.StatusInscricao;
+import br.edu.ifpr.bsi.sistemaeventos.model.usuario.Role;
+import br.edu.ifpr.bsi.sistemaeventos.model.usuario.Usuario;
 import br.edu.ifpr.bsi.sistemaeventos.repositories.EventoRepository;
 import br.edu.ifpr.bsi.sistemaeventos.repositories.InscricaoRepository;
-import br.edu.ifpr.bsi.sistemaeventos.repositories.ParticipanteRepository;
+import br.edu.ifpr.bsi.sistemaeventos.repositories.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -27,13 +32,15 @@ public class InscricaoService {
     private EventoRepository eventoRepository;
 
     @Autowired
-    private ParticipanteRepository participanteRepository;
+    private UsuarioRepository usuarioRepository;
 
     @Autowired
     private InscricaoMapper inscricaoMapper;
 
-    public List<InscricaoResponseDTO> listar() {
-        return inscricaoMapper.entityListToResponseDTOList(inscricaoRepository.findAll());
+    // ===== Leitura =====
+
+    public Page<InscricaoResponseDTO> listar(Pageable pageable) {
+        return inscricaoRepository.findAll(pageable).map(inscricaoMapper::entityToResponseDTO);
     }
 
     public Inscricao buscarEntidadePorId(Long id) {
@@ -45,69 +52,88 @@ public class InscricaoService {
         return inscricaoMapper.entityToResponseDTO(buscarEntidadePorId(id));
     }
 
+    // ===== Escrita =====
+
+    /** Cria uma nova inscrição. */
+    @Transactional
     public InscricaoResponseDTO criar(InscricaoRequestDTO inscricaoRequestDTO) {
-        if (inscricaoRequestDTO.participanteId() == null) {
-            throw new BadRequestException("O participante da inscrição é obrigatório.");
-        }
-        if (inscricaoRequestDTO.eventoId() == null) {
-            throw new BadRequestException("O evento da inscrição é obrigatório.");
+        Usuario usuario = usuarioRepository.findById(inscricaoRequestDTO.participanteId())
+                .orElseThrow(() -> new NotFoundException(
+                        "Usuário não encontrado para o id " + inscricaoRequestDTO.participanteId()));
+
+        if (usuario.getRole() != Role.PARTICIPANTE) {
+            throw new BadRequestException(
+                    "Apenas usuários com perfil PARTICIPANTE podem se inscrever em eventos.");
         }
 
-        Participante participante = participanteRepository.findById(inscricaoRequestDTO.participanteId())
-                .orElseThrow(() -> new NotFoundException("Participante não encontrado para o id " + inscricaoRequestDTO.participanteId()));
         Evento evento = eventoRepository.findById(inscricaoRequestDTO.eventoId())
-                .orElseThrow(() -> new NotFoundException("Evento não encontrado para o id " + inscricaoRequestDTO.eventoId()));
+                .orElseThrow(() -> new NotFoundException(
+                        "Evento não encontrado para o id " + inscricaoRequestDTO.eventoId()));
 
+        // Regra: evento não pode ter ocorrido
         if (!evento.getDataHora().isAfter(LocalDateTime.now())) {
-            throw new BadRequestException("Evento já ocorreu, não é possível realizar inscrição.");
+            throw new BadRequestException("Evento já ocorreu. Não é possível realizar inscrição.");
         }
 
-        if (inscricaoRepository.existsByEventoIdAndParticipanteId(evento.getId(), participante.getId())) {
-            throw new BadRequestException("Participante já está inscrito neste evento.");
+        // Regra: sem inscrição duplicada
+        if (inscricaoRepository.existsByEventoIdAndUsuarioId(evento.getId(), usuario.getId())) {
+            throw new BadRequestException("Usuário já está inscrito neste evento.");
         }
 
-        long inscritosAtuais = inscricaoRepository.findByEventoId(evento.getId()).size();
-        if (evento.getCapacidade() != null && inscritosAtuais >= evento.getCapacidade()) {
-            throw new BadRequestException("Evento lotado. Não é possível realizar inscrição.");
+        // Regra: capacidade
+        if (evento.getCapacidade() != null) {
+            long inscritosAtuais = inscricaoRepository.countByEventoId(evento.getId());
+            if (inscritosAtuais >= evento.getCapacidade()) {
+                throw new BadRequestException("Evento lotado. Não é possível realizar inscrição.");
+            }
         }
 
-        Inscricao inscricao = inscricaoMapper.requestDTOToEntity(inscricaoRequestDTO);
+        Inscricao inscricao = new Inscricao();
         inscricao.setEvento(evento);
-        inscricao.setParticipante(participante);
-        if (inscricao.getStatus() == null || inscricao.getStatus().isBlank()) {
-            inscricao.setStatus("PENDENTE");
-        }
+        inscricao.setUsuario(usuario);
+        inscricao.setStatus(
+                inscricaoRequestDTO.status() != null
+                        ? inscricaoRequestDTO.status()
+                        : StatusInscricao.PENDENTE
+        );
 
         return inscricaoMapper.entityToResponseDTO(inscricaoRepository.save(inscricao));
     }
 
-    public InscricaoResponseDTO atualizarStatus(Long id, String novoStatus) {
-        if (novoStatus == null || novoStatus.isBlank()) {
-            throw new BadRequestException("O status da inscrição é obrigatório.");
-        }
+    /** Atualiza o status de uma inscrição (confirmar, rejeitar, cancelar).  */
+    @Transactional
+    public InscricaoResponseDTO atualizarStatus(Long id, StatusInscricao novoStatus) {
         Inscricao inscricao = buscarEntidadePorId(id);
         inscricao.setStatus(novoStatus);
         return inscricaoMapper.entityToResponseDTO(inscricaoRepository.save(inscricao));
     }
 
+    @Transactional
     public void deletar(Long id) {
-        buscarEntidadePorId(id);
+        buscarEntidadePorId(id); // valida existência
         inscricaoRepository.deleteById(id);
     }
 
-    public List<InscricaoResponseDTO> buscarPorEvento(Long eventoId) {
-        return inscricaoMapper.entityListToResponseDTOList(inscricaoRepository.findByEventoId(eventoId));
+    // ===== Buscas =====
+
+    public Page<InscricaoResponseDTO> buscarPorEvento(Long eventoId, Pageable pageable) {
+        return inscricaoRepository.findByEventoId(eventoId, pageable)
+                .map(inscricaoMapper::entityToResponseDTO);
     }
 
-    public List<InscricaoResponseDTO> buscarPorParticipante(Long participanteId) {
-        return inscricaoMapper.entityListToResponseDTOList(inscricaoRepository.findByParticipanteId(participanteId));
+    /**  Busca inscrições por usuário */
+    public Page<InscricaoResponseDTO> buscarPorParticipante(Long participanteId, Pageable pageable) {
+        return inscricaoRepository.findByUsuarioId(participanteId, pageable)
+                .map(inscricaoMapper::entityToResponseDTO);
     }
 
-    public List<InscricaoResponseDTO> buscarPorStatus(String status) {
-        return inscricaoMapper.entityListToResponseDTOList(inscricaoRepository.findAllByStatus(status));
+    public Page<InscricaoResponseDTO> buscarPorStatus(StatusInscricao status, Pageable pageable) {
+        return inscricaoRepository.findAllByStatus(status, pageable)
+                .map(inscricaoMapper::entityToResponseDTO);
     }
 
+    /** Verifica se um usuário já está inscrito em um evento. */
     public boolean isParticipanteInscrito(Long eventoId, Long participanteId) {
-        return inscricaoRepository.existsByEventoIdAndParticipanteId(eventoId, participanteId);
+        return inscricaoRepository.existsByEventoIdAndUsuarioId(eventoId, participanteId);
     }
 }
